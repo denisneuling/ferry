@@ -20,6 +20,14 @@ import (
 // kept in this repository.
 func heicSample(t testing.TB) []byte {
 	t.Helper()
+	// A test binary run where there is no Go toolchain is given the sample.
+	if p := os.Getenv("FERRY_TEST_HEIC"); p != "" {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
 	out, err := exec.Command("go", "mod", "download", "-json", "github.com/gen2brain/heic@v0.4.9").Output()
 	if err != nil {
 		t.Skipf("the HEIC sample cannot be fetched: %v", err)
