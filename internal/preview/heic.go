@@ -57,7 +57,7 @@ func initHEIF(module []byte, cache wazero.CompilationCache, limit int64) (res *h
 		}
 	}()
 	ctx := context.Background()
-	rc := wazero.NewRuntimeConfig().WithMemoryLimitPages(uint32(limit / 65536)).WithCloseOnContextDone(true)
+	rc := runtimeConfig().WithMemoryLimitPages(uint32(limit / 65536)).WithCloseOnContextDone(true)
 	if cache != nil {
 		rc = rc.WithCompilationCache(cache)
 	}
@@ -300,4 +300,16 @@ func heifDecode(ctx context.Context, hr *heifRuntime, data []byte, configOnly bo
 	// in the instance until it is closed, so the JPEG is made now.
 	res.jpeg, err = thumb.FromImage(img, 1, box)
 	return res, err
+}
+
+// interpreted, when tests set it, runs the modules in wazero's interpreter
+// instead of compiling them: the reference a compiled result is checked
+// against (wazero.go).
+var interpreted bool
+
+func runtimeConfig() wazero.RuntimeConfig {
+	if interpreted {
+		return wazero.NewRuntimeConfigInterpreter()
+	}
+	return wazero.NewRuntimeConfig()
 }

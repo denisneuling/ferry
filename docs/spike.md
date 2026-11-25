@@ -203,3 +203,21 @@ datasets with `shadow:snapdirseverywhere`):
 - Reading `.zfs/snapshot` directly was rejected: it is one file system's
   layout, a nested dataset has its own, and it would go around Samba's view
   of the snapshots.
+
+## wazero's compiler and an `f64.select` across a call
+
+wazero v1.12.0's compiler (amd64) gives a wrong result where its
+interpreter is right: when clang (`-O2`) keeps an `f64.select`'s operands
+on the WebAssembly operand stack across a call, the compiled `select`
+yields a value pushed before the call. Found in the video module's sizing
+(`fmax` of width and height): a 1280×720 frame came out 640×320 instead of
+640×360. `internal/preview/testdata/wazero-select` holds the reduction.
+
+How ferry holds it: the modules ferry builds itself do their arithmetic
+in integers where it decides a size (the video thumbnailer's glue).
+pdfium and libheif give byte-identical pictures compiled and interpreted
+(`TestCompiledMatchesInterpreted`, a PDF page and a HEIC photo). And
+`TestWazeroSelect` runs the reduction both ways: it passes while the two
+differ and fails once a wazero update makes them agree, so that this
+section is looked at again. There is no newer wazero than v1.12.0 to try
+(November 2026).

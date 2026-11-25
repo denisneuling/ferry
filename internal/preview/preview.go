@@ -511,7 +511,7 @@ func initPDF(cache wazero.CompilationCache, limit int64) (pool pdfium.Pool, err 
 			pool, err = nil, fmt.Errorf("pdfium: %v", r)
 		}
 	}()
-	rc := wazero.NewRuntimeConfig().
+	rc := runtimeConfig().
 		WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExceptionHandling).
 		WithMemoryLimitPages(uint32(limit / 65536)).
 		WithCloseOnContextDone(true)
