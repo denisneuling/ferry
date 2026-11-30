@@ -46,13 +46,16 @@ describe('Api.entriesStream', () => {
     names.map((n) => JSON.stringify(entry(n)) + '\n').join('') + JSON.stringify(last) + '\n';
 
   it('hands on every entry, however the lines are torn, and returns the count', async () => {
-    const names = Array.from({ length: 1500 }, (_, i) => `photo-${i}.jpg`);
-    const text = lines(names, { end: { count: names.length } });
+    const all = Array.from({ length: 1500 }, (_, i) => `photo-${i}.jpg`);
     for (const size of [1, 7, 333, 65536]) {
+      // Torn into single bytes, a few hundred entries show the same: a
+      // stream of one-byte chunks is slow to make, and slower on newer Node.
+      const names = size < 10 ? all.slice(0, 200) : all;
+      const text = lines(names, { end: { count: names.length } });
       vi.stubGlobal('fetch', async () => streamed(torn(text, size)));
       const got: string[] = [];
       const count = await api.entriesStream('alex', 'Many', (b) => got.push(...b.map((e) => e.name)));
-      expect(count).toBe(1500);
+      expect(count).toBe(names.length);
       expect(got).toEqual(names);
     }
   });

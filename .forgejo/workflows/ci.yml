@@ -22,7 +22,7 @@ env:
   # The instance uses a private CA the runner may not carry.
   GIT_SSL_NO_VERIFY: "true"
   GO_VERSION: "1.27"
-  NODE_VERSION: "24"
+  NODE_VERSION: "26"
   # setup-go's own cache stays off in all three workflows: the runner points
   # GOPROXY at the in-cluster ci-cache already.
 

@@ -5,9 +5,9 @@
 # Public base images, so that a build works anywhere. A build that should pull
 # through a registry mirror passes its own:
 #
-#   --build-arg NODE_IMAGE=registry.example.com/library/node:24-alpine
+#   --build-arg NODE_IMAGE=registry.example.com/library/node:26-alpine
 #   --build-arg GO_IMAGE=registry.example.com/library/golang:1.27-alpine
-ARG NODE_IMAGE=docker.io/library/node:24-alpine
+ARG NODE_IMAGE=docker.io/library/node:26-alpine
 ARG GO_IMAGE=docker.io/library/golang:1.27-alpine
 
 # ── The interface ──────────────────────────────────────────────────────────

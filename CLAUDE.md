@@ -112,7 +112,7 @@ is English.
     make dev-nas run-nas         # the mock NAS with sample files, and ferry against it
     make dev-nas-check           # that the mock NAS is what hack/mock-nas/README.md says
     make generate-api lint-api   # after changing the spec
-    make ui-install ui-lint ui-i18n ui-test ui-build   # the interface (Node 24: nvm use 24)
+    make ui-install ui-lint ui-i18n ui-test ui-build   # the interface (Node 26: nvm use 26)
     make ui-start                # the interface with live reload on :4200, against run-nas
     make helm-lint helm-docs     # the chart, after changing it or its values
     make build-ferry             # the binary, into bin/

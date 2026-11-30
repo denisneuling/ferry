@@ -149,7 +149,7 @@ build-all:
 	done
 
 # ── The interface (Angular, ui/) ─────────────────────────────────────────
-# Needs Node.js >= 22.22.3 (ui/.nvmrc: 24). No private registry and no token:
+# Needs Node.js >= 22.22.3 (ui/.nvmrc: 26). No private registry and no token:
 # every package is public.
 
 ui-install:
