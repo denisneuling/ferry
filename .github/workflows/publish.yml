@@ -175,7 +175,9 @@ jobs:
           # The HEIF module the binaries embed, with its licences (LGPL):
           # third_party/heif/README.md.
           hack/heif-asset.sh dist
-          (cd dist && sha256sum ferry-linux-* ferry-heif.wasm ferry-heif-LICENSES.md > SHA256SUMS)
+          # The video module, likewise (LGPL): third_party/ffmpeg/README.md.
+          hack/video-asset.sh dist
+          (cd dist && sha256sum ferry-linux-* ferry-heif.wasm ferry-heif-LICENSES.md ferry-video.wasm ferry-video-LICENSES.md > SHA256SUMS)
 
       - name: Chart
         env:
@@ -198,12 +200,13 @@ jobs:
             on { print }' CHANGELOG.md > dist/notes.md
           [ -s dist/notes.md ] || echo "Release $TAG" > dist/notes.md
           hack/heif-asset.sh notes >> dist/notes.md
+          hack/video-asset.sh notes >> dist/notes.md
 
       - name: GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          assets=(dist/ferry-linux-* dist/ferry-heif.wasm dist/ferry-heif-LICENSES.md dist/SHA256SUMS dist/ferry-*.tgz)
+          assets=(dist/ferry-linux-* dist/ferry-heif.wasm dist/ferry-heif-LICENSES.md dist/ferry-video.wasm dist/ferry-video-LICENSES.md dist/SHA256SUMS dist/ferry-*.tgz)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${assets[@]}" --clobber
           else

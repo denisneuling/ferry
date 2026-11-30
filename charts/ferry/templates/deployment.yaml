@@ -119,6 +119,10 @@ spec:
               value: {{ .Values.previews.heic | quote }}
             - name: FERRY_PREVIEW_HEIC_MEMORY
               value: {{ .Values.previews.heicMemory | quote }}
+            - name: FERRY_PREVIEW_VIDEO
+              value: {{ .Values.previews.video | quote }}
+            - name: FERRY_PREVIEW_VIDEO_MEMORY
+              value: {{ .Values.previews.videoMemory | quote }}
             - name: FERRY_PREVIEW_CONCURRENCY
               value: {{ .Values.previews.concurrency | int | quote }}
             - name: FERRY_PREVIEW_TIMEOUT

@@ -244,3 +244,69 @@ func TestHEICThumbnail(t *testing.T) {
 		t.Fatalf("%d bytes still taken from the budget", used)
 	}
 }
+
+// A film's thumbnail: its cover when it carries one, a frame otherwise —
+// upright, read from the share as the decoder asks for it. A recording
+// without a picture, and a broken film, are icons, remembered.
+func TestVideoThumbnail(t *testing.T) {
+	addr := os.Getenv("FERRY_TEST_SMB_SERVER")
+	if addr == "" {
+		t.Skip("FERRY_TEST_SMB_SERVER is not set (make dev-samba)")
+	}
+	cfg := testConfig()
+	cfg.SMBServer = addr
+	cfg.MaxUpload = 8 << 20
+	cfg.SMBConnections = 3
+	cfg.PreviewVideo = true
+	cfg.PreviewConcurrency = 1
+	cfg.WASMDir = t.TempDir()
+	if err := preview.Precompile(cfg.WASMDir); err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, cfg, smb.LoginGroup)
+	c := h.login(t, "alex", alexPassword)
+	b := make([]byte, 4)
+	_, _ = rand.Read(b)
+	dir := "video-" + hex.EncodeToString(b)
+	h.do(t, "POST", "/api/v1/shares/alex/folders?path="+q(dir), nil, ferryReq, c)
+	t.Cleanup(func() {
+		h.do(t, "DELETE", "/api/v1/shares/alex/entries?recursive=true&path="+q(dir), nil, ferryReq, c)
+	})
+	for _, name := range []string{"portrait.mp4", "clip.webm", "sound.m4a", "broken.mp4"} {
+		data, err := os.ReadFile(filepath.Join("..", "preview", "testdata", "video", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res := h.do(t, "PUT", "/api/v1/shares/alex/content?path="+q(dir+"/"+name), bytes.NewReader(data), ferryReq, c); res.StatusCode != 201 {
+			t.Fatalf("upload %s: %d", name, res.StatusCode)
+		}
+	}
+	info := decode[map[string]any](t, h.do(t, "GET", "/api/v1/info", nil, nil, nil))
+	if p, _ := info["previews"].([]any); len(p) != 1 || p[0] != "video" {
+		t.Fatalf("info's previews: %v", info["previews"])
+	}
+	for name, want := range map[string][2]int{"portrait.mp4": {90, 160}, "clip.webm": {160, 90}} {
+		res := h.do(t, "GET", "/api/v1/shares/alex/thumbnail?size=160&path="+q(dir+"/"+name), nil, nil, c)
+		if res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/jpeg" {
+			t.Fatalf("%s: %d", name, res.StatusCode)
+		}
+		img, err := jpeg.Decode(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if b := img.Bounds(); b.Dx() != want[0] || b.Dy() != want[1] {
+			t.Fatalf("%s: %v, want %d×%d", name, b, want[0], want[1])
+		}
+	}
+	for _, name := range []string{"sound.m4a", "broken.mp4"} {
+		for range 2 { // the second answer is the remembered one
+			res := h.do(t, "GET", "/api/v1/shares/alex/thumbnail?size=160&path="+q(dir+"/"+name), nil, nil, c)
+			if res.StatusCode != 415 || problemCode(t, res) != "not_an_image" {
+				t.Fatalf("%s: %d", name, res.StatusCode)
+			}
+		}
+	}
+	if used, _ := h.api.ThumbnailMemory(); used != 0 {
+		t.Fatalf("%d bytes still taken from the budget", used)
+	}
+}

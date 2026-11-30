@@ -130,6 +130,16 @@ func New(cfg config.Config, sessions *session.Table, login LoginFunc, log *slog.
 		PDF: cfg.PreviewPDF, CodeDir: cfg.WASMDir, CacheDir: cfg.WASMCacheDir, Budget: a.budget, BudgetSize: cfg.ThumbnailMemory,
 		Concurrency: cfg.PreviewConcurrency, Timeout: cfg.PreviewTimeout, Observe: m.Preview, Log: log,
 		HEIC: cfg.PreviewHEIC, HEIFMemory: cfg.PreviewHEICMemory,
+		Video: cfg.PreviewVideo, VideoMemory: cfg.PreviewVideoMemory,
+	}
+	if cfg.PreviewVideo && cfg.VideoWASM != "" {
+		// The operator's module (third_party/ffmpeg/README.md), as for HEIF.
+		if b, err := os.ReadFile(cfg.VideoWASM); err != nil {
+			log.Warn("video thumbnails are off: FERRY_VIDEO_WASM cannot be read", "error", err.Error())
+			o.Video = false
+		} else {
+			o.VideoModule = b
+		}
 	}
 	if cfg.PreviewHEIC && cfg.HEIFWASM != "" {
 		// The operator's module (third_party/heif/README.md); one that cannot
@@ -141,7 +151,7 @@ func New(cfg config.Config, sessions *session.Table, login LoginFunc, log *slog.
 			o.HEIFModule = b
 		}
 	}
-	if (cfg.PreviewPDF || cfg.PreviewHEIC) && cfg.RequestTimeout <= cfg.PreviewTimeout {
+	if (cfg.PreviewPDF || cfg.PreviewHEIC || cfg.PreviewVideo) && cfg.RequestTimeout <= cfg.PreviewTimeout {
 		// The request ends first: a slow job is cut off as a request that
 		// ran out, never as one that took too long.
 		log.Warn("FERRY_PREVIEW_TIMEOUT does not take effect: FERRY_REQUEST_TIMEOUT ends a thumbnail's request before",

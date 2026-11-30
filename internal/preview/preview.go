@@ -45,6 +45,7 @@ import (
 	"golang.org/x/sys/cpu"
 
 	"github.com/denisneuling/ferry/internal/thumb"
+	"github.com/denisneuling/ferry/third_party/ffmpeg"
 	"github.com/denisneuling/ferry/third_party/heif"
 )
 
@@ -97,6 +98,11 @@ type Options struct {
 	HEIC       bool
 	HEIFModule []byte
 	HEIFMemory int64
+	// Video turns video thumbnails on; VideoModule replaces the module ferry
+	// carries (FERRY_VIDEO_WASM); VideoMemory is an instance's limit.
+	Video       bool
+	VideoModule []byte
+	VideoMemory int64
 	// CodeDir holds compiled code made by Precompile; it may be read-only.
 	// Empty, or made by another build or for another CPU: modules are
 	// compiled when needed.
@@ -132,6 +138,9 @@ type Engine struct {
 	slots chan struct{}
 	pdf   *slot
 	heic  *slot
+	video *slot
+	// videoOne lets one video job run at a time.
+	videoOne chan struct{}
 }
 
 // slot is one format's runtime: made with the first job, closed when idle.
@@ -172,10 +181,13 @@ func New(o Options) *Engine {
 	if o.HEIFMemory <= 0 {
 		o.HEIFMemory = HEIFMemory
 	}
+	if o.VideoMemory <= 0 {
+		o.VideoMemory = VideoMemory
+	}
 	if o.Budget == nil {
 		o.Budget = func(context.Context, int64) (func(), error) { return func() {}, nil }
 	}
-	e := &Engine{o: o, slots: make(chan struct{}, o.Concurrency)}
+	e := &Engine{o: o, slots: make(chan struct{}, o.Concurrency), videoOne: make(chan struct{}, 1)}
 	if o.PDF {
 		if o.BudgetSize > 0 && JobCost(o.PDFMemory) > o.BudgetSize {
 			// Said once here rather than on every PDF; the interface does not
@@ -210,6 +222,26 @@ func New(o Options) *Engine {
 			}
 		}
 	}
+	if o.Video {
+		module := o.VideoModule
+		var err error
+		if module == nil {
+			module, err = ffmpeg.Module()
+		}
+		switch {
+		case err != nil:
+			o.Log.Warn("video thumbnails are off", "error", err.Error())
+		case o.BudgetSize > 0 && JobCost(o.VideoMemory) > o.BudgetSize:
+			o.Log.Warn("video thumbnails are off: a frame needs more than the thumbnail budget",
+				"needs", JobCost(o.VideoMemory), "budget", o.BudgetSize)
+		default:
+			limit := o.VideoMemory
+			e.video = &slot{
+				name: "video", compile: videoCompileCost, key: "video", want: moduleHash(module),
+				load: func(c wazero.CompilationCache) (closer, error) { return initVideo(module, c, limit) },
+			}
+		}
+	}
 	return e
 }
 
@@ -222,12 +254,26 @@ func (e *Engine) Formats() []string {
 	if e.heic != nil {
 		f = append(f, "heic")
 	}
+	if e.video != nil {
+		f = append(f, "video")
+	}
 	return f
+}
+
+// Has says whether the Engine makes previews of the format, as Formats
+// lists them.
+func (e *Engine) Has(format string) bool {
+	for _, f := range e.Formats() {
+		if f == format {
+			return true
+		}
+	}
+	return false
 }
 
 // Close closes the runtimes.
 func (e *Engine) Close() {
-	for _, s := range []*slot{e.pdf, e.heic} {
+	for _, s := range []*slot{e.pdf, e.heic, e.video} {
 		if s != nil {
 			s.mu.Lock()
 			s.close()
@@ -729,8 +775,18 @@ func Precompile(dir string) error {
 		return err
 	}
 	_ = h.Close()
+	vm, err := ffmpeg.Module()
+	if err != nil {
+		return err
+	}
+	v, err := initVideo(vm, cache, VideoMemory)
+	if err != nil {
+		return err
+	}
+	_ = v.Close()
 	m := current()
 	m.Modules["heif"] = moduleHash(module)
+	m.Modules["video"] = moduleHash(vm)
 	if m.Wazero == "" {
 		return errors.New("preview: no build information, cannot mark the compiled code")
 	}

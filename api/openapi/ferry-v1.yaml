@@ -1371,8 +1371,9 @@ components:
           type: array
           description: |
             Formats beyond images and recordings this deployment makes
-            thumbnails of (`pdf`, `heic`); the interface asks for those only.
-          items: { type: string, enum: [pdf, heic] }
+            thumbnails of (`pdf`, `heic`, `video` — a frame of a film where
+            it carries no cover); the interface asks for those only.
+          items: { type: string, enum: [pdf, heic, video] }
     Limits:
       type: object
       description: |

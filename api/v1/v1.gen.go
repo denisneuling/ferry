@@ -241,8 +241,9 @@ func (e FileMetadataLineEndings) Valid() bool {
 
 // Defines values for InfoPreviews.
 const (
-	InfoPreviewsHeic InfoPreviews = "heic"
-	InfoPreviewsPdf  InfoPreviews = "pdf"
+	InfoPreviewsHeic  InfoPreviews = "heic"
+	InfoPreviewsPdf   InfoPreviews = "pdf"
+	InfoPreviewsVideo InfoPreviews = "video"
 )
 
 // Valid indicates whether the value is a known member of the InfoPreviews enum.
@@ -251,6 +252,8 @@ func (e InfoPreviews) Valid() bool {
 	case InfoPreviewsHeic:
 		return true
 	case InfoPreviewsPdf:
+		return true
+	case InfoPreviewsVideo:
 		return true
 	default:
 		return false
@@ -838,7 +841,8 @@ type Info struct {
 	Limits Limits `json:"limits"`
 
 	// Previews Formats beyond images and recordings this deployment makes
-	// thumbnails of (`pdf`, `heic`); the interface asks for those only.
+	// thumbnails of (`pdf`, `heic`, `video` — a frame of a film where
+	// it carries no cover); the interface asks for those only.
 	Previews *[]InfoPreviews `json:"previews,omitempty"`
 
 	// Server The SMB server's display name, for "with your account on …".

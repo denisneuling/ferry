@@ -258,9 +258,10 @@ as it is sent — nothing is unpacked onto the share. Entries that are
 encrypted, or packed otherwise than ZIP's usual way, are listed but not
 unpacked. An MP4 or QuickTime video shows the cover it carries, as music
 does — something a film or a series often has and a camera's clip
-seldom; the rest get an icon, as do recordings without a cover. Frames
-are not taken from videos: that needs a video decoder, which ferry does
-not carry.
+seldom. One without a cover, and a Matroska or WebM film, shows a frame
+about a tenth into it, upright as the phone held it — where the server
+makes video thumbnails (`FERRY_PREVIEW_VIDEO`); a film it cannot read, and
+recordings without a cover, get an icon.
 
 A video plays with the subtitles that lie next to it: `Film.srt` or
 `Film.vtt`, and `Film.de.srt`, `Film.en.forced.vtt` and the like, the

@@ -203,6 +203,38 @@ hold fails inside the module and gets an icon — at the default of 96 MiB
 that is above about 15 megapixels; a 24-megapixel photo needs 160Mi, and
 then `FERRY_THUMBNAIL_MEMORY` of at least 336 MB.
 
+### Thumbnails of films
+
+An MP4 or QuickTime film shows the cover it carries, as music does. One
+without a cover, and every Matroska or WebM film, gets a frame instead:
+FFmpeg 9.1 and dav1d, compiled to one WebAssembly module with a glue of
+ferry's own (third_party/ffmpeg, LGPL 2.1 or later and BSD), decode one
+frame about a tenth into the film — the keyframe before it — and make it
+upright, in its colours, fitted to the box. H.264, HEVC, VP8, VP9 and AV1
+in MP4, QuickTime, Matroska and WebM are read; nothing is transcoded.
+
+The module never holds the file. It reads it through ferry, a part at a
+time, as the decoder asks: a film's index and its frame, a few hundred
+kilobytes of a 2-hour film whatever its size, and at most 256 MB in all.
+It runs like the others: no file system, a memory limit
+(`FERRY_PREVIEW_VIDEO_MEMORY`), a new instance for every film, aborted when
+the request ends — and one film at a time.
+
+| on a Pentium G4600 (no AVX) | time |
+|---|---|
+| compiling the module | 1.5 s, 66 MB at its peak |
+| H.264 1080p | 0.15 s |
+| H.264 2160p | 0.27 s |
+| VP9 1080p | 0.19 s |
+| HEVC 1080p | 0.52 s |
+| AV1 1080p | 1.1 s |
+
+A film is charged twice `FERRY_PREVIEW_VIDEO_MEMORY` and 16 MB against
+`FERRY_THUMBNAIL_MEMORY`. What the file decides — no film in it, a codec or
+container the module does not read, a frame beyond 8192×8192 — gets an icon
+and is remembered for a while; the share failing while it is read, or the
+module's own trouble, gets an icon and is not.
+
 ### Time limit
 
 A PDF page or a HEIC photo may run `FERRY_PREVIEW_TIMEOUT` (30 s) once it
@@ -301,7 +333,7 @@ name or a path: routes are patterns, errors are kinds from a fixed list
 | `ferry_copies_total` | counter | `outcome` | Copies within a share, versions restored as copies included: `ok`, `failed` (what was copied so far stays), `canceled` (the client left) |
 | `ferry_archives_total` | counter | `outcome` | ZIP downloads: `ok`, `failed` (broken off when a file failed), `canceled` (the client left); their bytes count in `ferry_transfer_bytes_total{direction="down"}` |
 | `ferry_thumbnails_total` | counter | `outcome` | `made`, `cached` (from the cache), `not_modified`, `unsupported`, `too_large`, `remembered` (a file that made no thumbnail a moment ago, answered as then), `timeout` (a PDF page or HEIC photo past `FERRY_PREVIEW_TIMEOUT`, answered `503`), `failed` |
-| `ferry_preview_jobs_total` | counter | `format`, `outcome` | PDF pages (`pdf`) and HEIC photos (`heic`) made in WebAssembly: `made`, `unsupported`, `blank`, `too_large`, `timeout`, `unavailable` (off, or no budget), `cancelled` (the request ended first), `failed` (reading the file failed) |
+| `ferry_preview_jobs_total` | counter | `format`, `outcome` | PDF pages (`pdf`), HEIC photos (`heic`) and frames of films (`video`) made in WebAssembly: `made`, `unsupported`, `blank`, `too_large`, `timeout`, `unavailable` (off, or no budget), `cancelled` (the request ended first), `failed` (reading the file failed) |
 | `ferry_preview_wait_seconds` | histogram | `format` | how long those jobs waited for one of the `FERRY_PREVIEW_CONCURRENCY` slots |
 | `ferry_preview_duration_seconds` | histogram | `format` | how long they ran once they had one: what this CPU takes for a page or a photo, in buckets fine between 5 and 30 s |
 | `ferry_cache_requests_total` | counter | `kind`, `outcome` | lookups in the cache by `kind` (`thumbnail`, `metadata`): `hit`, `miss`, `error` (the volume failed; failed writes count here too) |

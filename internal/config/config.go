@@ -82,6 +82,13 @@ type Config struct {
 	PreviewHEIC       bool
 	PreviewHEICMemory int64
 	HEIFWASM          string
+	// Video thumbnails (FERRY_PREVIEW_VIDEO): one frame, decoded by FFmpeg
+	// as WebAssembly, the memory one may take (FERRY_PREVIEW_VIDEO_MEMORY),
+	// and a module to use instead of the one ferry carries
+	// (FERRY_VIDEO_WASM, a file; third_party/ffmpeg/README.md).
+	PreviewVideo       bool
+	PreviewVideoMemory int64
+	VideoWASM          string
 	// SMBConnections is how many SMB connections a login sets up
 	// (FERRY_SMB_CONNECTIONS, 1 to 4): one for browsing, the others for
 	// thumbnails, details and content (smb.Group).
@@ -136,6 +143,8 @@ func FromEnv(getenv func(string) string) (Config, error) {
 		PreviewPDF:           true,
 		PreviewHEIC:          true,
 		PreviewHEICMemory:    96 << 20,
+		PreviewVideo:         true,
+		PreviewVideoMemory:   96 << 20,
 		PreviewConcurrency:   1,
 		PreviewTimeout:       30 * time.Second,
 		WASMDir:              "/usr/lib/ferry/wasm",
@@ -263,6 +272,21 @@ func FromEnv(getenv func(string) string) (Config, error) {
 		c.PreviewHEICMemory = n
 	}
 	c.HEIFWASM = strings.TrimSpace(getenv("FERRY_HEIF_WASM"))
+	if v := getenv("FERRY_PREVIEW_VIDEO"); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			fail("FERRY_PREVIEW_VIDEO", fmt.Errorf("%q is not true or false", v))
+		}
+		c.PreviewVideo = b
+	}
+	if v := getenv("FERRY_PREVIEW_VIDEO_MEMORY"); v != "" {
+		n, err := parseBytes(v)
+		if err != nil || n < 32<<20 {
+			fail("FERRY_PREVIEW_VIDEO_MEMORY", fmt.Errorf("%q is not a byte count of at least 32Mi", v))
+		}
+		c.PreviewVideoMemory = n
+	}
+	c.VideoWASM = strings.TrimSpace(getenv("FERRY_VIDEO_WASM"))
 	if v := strings.TrimSpace(getenv("FERRY_WASM_DIR")); v != "" {
 		c.WASMDir = v
 	}

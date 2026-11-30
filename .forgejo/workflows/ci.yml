@@ -215,3 +215,15 @@ jobs:
           cmp ferry-heif.wasm dist/ferry-heif.wasm
           hack/heif-asset.sh notes | grep -q "$(gunzip -c third_party/heif/heif.wasm.gz | sha256sum | cut -c1-64)"
           rm -rf dist ferry-heif.wasm ferry-heif-LICENSES.md SHA256SUMS.check
+      - name: The video release assets build as the release workflows build them
+        run: |
+          set -eu
+          rm -rf dist && mkdir dist
+          hack/video-asset.sh dist
+          (cd dist && sha256sum ferry-video.wasm ferry-video-LICENSES.md > SHA256SUMS && sha256sum -c SHA256SUMS)
+          hack/video-asset.sh .
+          sha256sum ferry-video.wasm ferry-video-LICENSES.md > SHA256SUMS.check && sha256sum -c SHA256SUMS.check
+          cmp ferry-video.wasm dist/ferry-video.wasm
+          hack/video-asset.sh notes | grep -q "$(gunzip -c third_party/ffmpeg/video.wasm.gz | sha256sum | cut -c1-64)"
+          grep -q 'LGPL' ferry-video-LICENSES.md
+          rm -rf dist ferry-video.wasm ferry-video-LICENSES.md SHA256SUMS.check

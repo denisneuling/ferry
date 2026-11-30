@@ -143,6 +143,11 @@ func (a *API) GetThumbnail(w http.ResponseWriter, r *http.Request, share v1.Shar
 		}
 		src, srcSize = chunked{rd}, e.Size
 	}
+	// A Matroska or WebM film carries no cover ferry reads: a frame of it.
+	if isMatroska(peek) {
+		a.videoThumbnail(ctx, w, r, f, key, size)
+		return
+	}
 	if meta.IsAudio(peek) {
 		at := &firstError{r: f}
 		gate := func() error {
@@ -164,6 +169,12 @@ func (a *API) GetThumbnail(w http.ResponseWriter, r *http.Request, share v1.Shar
 			return
 		case errors.Is(err, meta.ErrCoverTooLarge):
 			a.thumbFailed(w, key, thumb.ErrTooLarge)
+			return
+		case errors.Is(err, meta.ErrNoCover) && isMP4(peek) && a.preview.Has("video"):
+			// An MP4 or QuickTime file without a cover: a frame of its film,
+			// if it has one (a recording without a picture has none).
+			release()
+			a.videoThumbnail(ctx, w, r, f, key, size)
 			return
 		case err != nil:
 			a.thumbFailed(w, key, thumb.ErrUnsupported)
@@ -297,6 +308,49 @@ func (a *API) heicThumbnail(ctx context.Context, w http.ResponseWriter, r *http.
 		a.failures.put(key, err)
 		a.thumbProblem(w, thumb.ErrUnsupported)
 	}
+}
+
+// videoThumbnail makes a thumbnail of one frame of a film through the
+// preview engine, which reads the file as the decoder asks — its index and
+// the frame — not all of it, so FERRY_THUMBNAIL_MAX_BYTES does not apply.
+func (a *API) videoThumbnail(ctx context.Context, w http.ResponseWriter, r *http.Request, f *smb.File, key cache.Key, size int) {
+	src := &firstError{r: f}
+	out, err := a.preview.Video(ctx, src, f.Size, size)
+	switch {
+	case src.err != nil:
+		a.fail(w, r, src.err)
+	case err == nil:
+		a.metrics.Thumbnail("made")
+		if a.cache != nil {
+			a.cache.Put(key, out)
+		}
+		writeThumbnail(w, out)
+	case ctx.Err() != nil:
+		probUnreachable.write(w)
+	case errors.Is(err, preview.ErrTimeout):
+		a.previewTimeout(w)
+	case errors.Is(err, preview.ErrTooLarge):
+		a.thumbFailed(w, key, thumb.ErrTooLarge)
+	case errors.Is(err, preview.ErrUnsupported):
+		// The file decided it — no film in it, a codec or a container the
+		// decoder does not read: an icon, remembered for a while.
+		a.failures.put(key, err)
+		a.thumbProblem(w, thumb.ErrUnsupported)
+	default:
+		// Off, no budget now, the share failing under the decoder, or the
+		// module's own trouble: an icon, and nothing remembered.
+		a.thumbProblem(w, thumb.ErrUnsupported)
+	}
+}
+
+// isMatroska tells a Matroska or WebM file by its EBML header.
+func isMatroska(h []byte) bool {
+	return bytes.HasPrefix(h, []byte{0x1a, 0x45, 0xdf, 0xa3})
+}
+
+// isMP4 tells an ISO base media file — MP4, M4V, QuickTime — by its ftyp box.
+func isMP4(h []byte) bool {
+	return len(h) >= 8 && string(h[4:8]) == "ftyp"
 }
 
 // isHEIC tells a HEIF photo coded in HEVC by its ftyp brands; AVIF and

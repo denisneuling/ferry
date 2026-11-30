@@ -127,7 +127,13 @@ const thumbnailed = new Set([
 const previewed = signal<ReadonlySet<string>>(new Set());
 
 /** The extensions each format of `Info.previews` covers. */
-const previewExtensions: Record<string, string[]> = { pdf: ['pdf'], heic: ['heic', 'heif'] };
+const previewExtensions: Record<string, string[]> = {
+  pdf: ['pdf'],
+  heic: ['heic', 'heif'],
+  // A frame of the film where the server decodes video; MP4 and QuickTime
+  // ask for their cover either way.
+  video: ['mkv', 'webm'],
+};
 
 export function setPreviews(formats: readonly string[] | undefined): void {
   previewed.set(new Set((formats ?? []).flatMap((f) => previewExtensions[f] ?? [])));

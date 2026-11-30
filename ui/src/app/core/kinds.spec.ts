@@ -23,6 +23,10 @@ describe('kinds', () => {
     expect(hasThumbnail('book.epub')).toBe(true);
     expect(hasThumbnail('film.mp4')).toBe(true);
     expect(hasThumbnail('clip.mkv')).toBe(false);
+    setPreviews(['video']);
+    expect(hasThumbnail('clip.mkv')).toBe(true);
+    expect(hasThumbnail('clip.WEBM')).toBe(true);
+    setPreviews([]);
     expect(previewKind('Brief.docx')).toBe('document');
     expect(previewKind('Brief.odt')).toBe('document');
     expect(previewKind('slides.pptx')).toBe('document');
