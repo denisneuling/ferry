@@ -85,6 +85,26 @@
         "github.com/cloudsoda/go-smb2"
       ],
       "enabled": false
+    },
+    {
+      "description": "go-smb2's copy in third_party keeps the go.mod it came with: ferry's own go.mod decides the versions its dependencies are built with, and the copy is updated by hand (third_party/go-smb2/PATCHES.md)",
+      "matchFileNames": [
+        "third_party/go-smb2/go.mod"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The mock NAS stands in for a household NAS on Ubuntu 22.04 with Samba 4.15 (hack/mock-nas/README.md): its base image stays on that release",
+      "matchFileNames": [
+        "hack/mock-nas/Dockerfile"
+      ],
+      "matchPackageNames": [
+        "docker.io/library/ubuntu"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
   ]
 }
