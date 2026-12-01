@@ -579,6 +579,9 @@ func TestJobTimeout(t *testing.T) {
 	if got, run := obs.last(); got != "pdf/timeout" || run < 50*time.Millisecond {
 		t.Errorf("observed %q after %v", got, run)
 	}
+	// The engine works on after a job it aborted. Without the 50 ms limit:
+	// on a busy runner a small page alone can take longer than that.
+	e.o.Timeout = 0
 	if _, err := render(t, e, invoice(), 160); err != nil {
 		t.Fatalf("after the timeout: %v", err)
 	}
