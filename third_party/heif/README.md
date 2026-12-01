@@ -14,7 +14,9 @@ for every photo (internal/preview).
 
 The licence texts: `COPYING.LESSER` (LGPL 3.0), `COPYING` (GPL 3.0, which
 the LGPL builds on), `LICENSE.libheif`, `LICENSE.libde265` (the projects'
-own notes) and `LICENSE.gen2brain`. ferry itself is under the Apache License
+own notes) and `LICENSE.gen2brain`. The WASI SDK's C library and compiler
+runtime, linked in as well, are under the licences in
+[third_party/wasi-sdk](../wasi-sdk/README.md). ferry itself is under the Apache License
 2.0; the module is a separate work it runs.
 
 ## Building the module

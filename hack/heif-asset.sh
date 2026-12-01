@@ -28,4 +28,13 @@ gunzip -c heif.wasm.gz > "$out/ferry-heif.wasm"
 		cat "$f"
 		printf '```\n'
 	done
+	# The C library and compiler runtime the WASI SDK linked in:
+	# third_party/wasi-sdk/README.md.
+	printf '\n---\n\n'
+	cat ../wasi-sdk/README.md
+	for f in ../wasi-sdk/LICENSE* ../wasi-sdk/COPYRIGHT*; do
+		printf '\n---\n\n## %s\n\n```\n' "$(basename "$f")"
+		cat "$f"
+		printf '```\n'
+	done
 } > "$out/ferry-heif-LICENSES.md"

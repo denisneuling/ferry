@@ -226,4 +226,8 @@ jobs:
           cmp ferry-video.wasm dist/ferry-video.wasm
           hack/video-asset.sh notes | grep -q "$(gunzip -c third_party/ffmpeg/video.wasm.gz | sha256sum | cut -c1-64)"
           grep -q 'LGPL' ferry-video-LICENSES.md
+          # The WASI SDK's C library goes with both modules, musl's notice in it.
+          (cd third_party/wasi-sdk && sha256sum -c SHA256SUMS)
+          grep -q 'musl as a whole is licensed' ferry-video-LICENSES.md
+          hack/heif-asset.sh . && grep -q 'musl as a whole is licensed' ferry-heif-LICENSES.md && rm ferry-heif.wasm ferry-heif-LICENSES.md
           rm -rf dist ferry-video.wasm ferry-video-LICENSES.md SHA256SUMS.check

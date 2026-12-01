@@ -11,7 +11,7 @@ it needs through two functions ferry gives it.
 |---|---|
 | FFmpeg | 9.1, <https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz>, sha256 `1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433` — GNU LGPL 2.1 or later (`COPYING.LGPLv2.1`) |
 | dav1d | 1.5.5, <https://code.videolan.org/videolan/dav1d/-/archive/1.5.5/dav1d-1.5.5.tar.gz>, sha256 `76ad07ab121d68407b64a6f50f540c90ca0b066d178bdc9adbea14acf4ce25a9` — BSD 2-Clause (`COPYING.dav1d`) |
-| WASI SDK | 34, <https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz>, sha256 `b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4` — wasi-libc and compiler-rt are linked in (`LICENSE.wasi-sdk`) |
+| WASI SDK | 34, <https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-34/wasi-sdk-34.0-x86_64-linux.tar.gz>, sha256 `b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4` — wasi-libc (with musl and cloudlibc) and compiler-rt are linked in: their licences are in [third_party/wasi-sdk](../wasi-sdk/README.md) |
 | the glue (`build/thumb.c`) and the recipe (`build/build.sh`, `build/dav1d-config.h`) | ferry's own, Apache License 2.0 |
 | `video.wasm` (unpacked) | sha256 `3c62605bf36da6764fb6108c9fb199948551d2574f124cb4b088d8a742e2d9df` |
 
