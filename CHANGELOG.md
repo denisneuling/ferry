@@ -5,6 +5,16 @@ Conventional Commits since the one before. Until 1.0, a minor version may
 change the API, the settings or the chart's values; such changes are listed
 under BREAKING CHANGES.
 
+## [0.14.0](https://github.com/denisneuling/ferry/compare/v0.13.0...v0.14.0) (2026-12-01)
+
+### Features
+
+* thumbnails of films, a frame decoded by FFmpeg as WebAssembly ([b226085](https://github.com/denisneuling/ferry/commit/b2260851cc3ad51f2b1be30d53be7b6e4f03151f))
+
+### Bug Fixes
+
+* ship the licences of the WASI SDK's C library with both modules ([baec001](https://github.com/denisneuling/ferry/commit/baec00100f5b56798a60f70907e6f70932bbca6c))
+
 ## [0.13.0](https://github.com/denisneuling/ferry/compare/v0.12.0...v0.13.0) (2026-11-24)
 
 ### Features
