@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	github.com/cloudsoda/go-smb2 v0.0.0-20261105190815-95be04a983b8
-	github.com/klippa-app/go-pdfium v1.21.5
+	github.com/klippa-app/go-pdfium v1.21.6
 	github.com/oapi-codegen/oapi-codegen/v2 v2.9.0
 	github.com/oapi-codegen/runtime v1.9.1
 	github.com/prometheus/client_golang v1.25.0
