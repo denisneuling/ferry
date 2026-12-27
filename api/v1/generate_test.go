@@ -11,7 +11,7 @@ import (
 )
 
 // TestGeneratedCodeIsCurrent regenerates v1.gen.go from the spec, the way
-// `make generate-api` does, and fails if the committed file differs. A spec
+// `task generate-api` does, and fails if the committed file differs. A spec
 // edited without regenerating would otherwise go unnoticed until a handler
 // failed to match it at runtime — which generating from the spec is meant to
 // rule out.
@@ -41,7 +41,7 @@ func TestGeneratedCodeIsCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	if withoutHeader(want) != withoutHeader(string(have)) {
-		t.Error("v1.gen.go is out of date with api/openapi/ferry-v1.yaml: run `make generate-api`")
+		t.Error("v1.gen.go is out of date with api/openapi/ferry-v1.yaml: run `task generate-api`")
 	}
 }
 

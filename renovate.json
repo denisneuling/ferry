@@ -47,7 +47,7 @@
       "automerge": false
     },
     {
-      "description": "oapi-codegen generates api/v1, and an update has to commit `make generate-api` with it (api/v1/generate_test.go fails otherwise): a pull request of its own, never automerged, so it does not hold the other Go updates back",
+      "description": "oapi-codegen generates api/v1, and an update has to commit `task generate-api` with it (api/v1/generate_test.go fails otherwise): a pull request of its own, never automerged, so it does not hold the other Go updates back",
       "matchPackageNames": [
         "github.com/oapi-codegen/oapi-codegen/v2"
       ],

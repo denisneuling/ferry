@@ -1,4 +1,4 @@
-// Package ui serves the interface, built by `make ui-build` into dist/app
+// Package ui serves the interface, built by `task ui-build` into dist/app
 // and compiled into the binary. A path that is no file is the interface's own
 // route: it gets index.html, and the interface's router takes it from there.
 //
@@ -113,7 +113,7 @@ func serve(w http.ResponseWriter, r *http.Request, files fs.FS, name string) {
 	}
 	index, err := fs.ReadFile(files, "index.html")
 	if err != nil {
-		http.Error(w, "the interface is not built into this binary: run make ui-build", http.StatusNotFound)
+		http.Error(w, "the interface is not built into this binary: run task ui-build", http.StatusNotFound)
 		return
 	}
 	h.Set("Cache-Control", "no-cache")

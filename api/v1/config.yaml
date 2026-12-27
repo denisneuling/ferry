@@ -1,5 +1,5 @@
 # oapi-codegen settings for ferry's API. The spec is the source of truth:
-# change api/openapi/ferry-v1.yaml, then `make generate-api`.
+# change api/openapi/ferry-v1.yaml, then `task generate-api`.
 package: v1
 generate:
   models: true

@@ -1,6 +1,6 @@
 // Package check verifies that the mock NAS (hack/mock-nas) is what its
 // README promises: two people kept apart, shared shares that both can write,
-// a read-only one, no guests. `make dev-nas-check` runs it against a running
+// a read-only one, no guests. `task dev-nas-check` runs it against a running
 // mock; without FERRY_TEST_MOCK_NAS it skips.
 package check
 
@@ -18,7 +18,7 @@ func login(t *testing.T, user, password string) (*smb.Session, error) {
 	t.Helper()
 	addr := os.Getenv("FERRY_TEST_MOCK_NAS")
 	if addr == "" {
-		t.Skip("FERRY_TEST_MOCK_NAS is not set (make dev-nas)")
+		t.Skip("FERRY_TEST_MOCK_NAS is not set (task dev-nas)")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

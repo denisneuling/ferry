@@ -71,7 +71,7 @@ is English.
   (403, 404, 409, 502) in one place, `internal/api`. Mutating requests need
   the session cookie and `X-Ferry-Request: 1`.
 - The OpenAPI spec (`api/openapi/ferry-v1.yaml`) is the source of truth.
-  Change it, then `make generate-api lint-api`; `api/v1/v1.gen.go` is
+  Change it, then `task generate-api lint-api`; `api/v1/v1.gen.go` is
   committed and a test fails when it is stale. The interface's client is
   generated from it at build time and not committed.
 - `internal/smb` talks SMB and knows nothing of HTTP; `internal/session` holds
@@ -86,15 +86,15 @@ is English.
   by ferry itself; nothing loads from a third-party origin at runtime.
 - The interface speaks English and German (`@angular/localize`, as faber):
   every text marked (`i18n`, `` $localize ``), its German in the du-form in
-  `ui/src/locale/messages.de.json`; `make ui-i18n` keeps the extracted texts
+  `ui/src/locale/messages.de.json`; `task ui-i18n` keeps the extracted texts
   current. File names and share comments come from the server and are never
   marked.
 - **The repository is public.** It is push-mirrored to GitHub: no internal
   host names, addresses, real people's names or secrets in code, docs,
-  examples, tests or commit messages. Test values only in tests. `make
+  examples, tests or commit messages. Test values only in tests. `task
   secret-scan` before every push.
 - Keep the set complete: a new variable goes into `docs/configuration.md` and
-  the chart; a changed value into the chart's README (`make helm-docs`); a new
+  the chart; a changed value into the chart's README (`task helm-docs`); a new
   metric into `docs/operations.md`.
 - The chart makes no assumption about the installation's monitoring: the
   Service names its `metrics` port, and nothing else — no ServiceMonitor, no
@@ -105,17 +105,17 @@ is English.
 
 ## Commands
 
-    make test lint secret-scan   # what CI runs for Go
-    make dev-samba               # the test Samba on 127.0.0.1:4445 (podman; CONTAINER=docker)
-    make test-samba              # every test, the SMB ones against it
-    make run                     # ferry on :8095 against it (alex / alex-test-password)
-    make dev-nas run-nas         # the mock NAS with sample files, and ferry against it
-    make dev-nas-check           # that the mock NAS is what hack/mock-nas/README.md says
-    make generate-api lint-api   # after changing the spec
-    make ui-install ui-lint ui-i18n ui-test ui-build   # the interface (Node 26: nvm use 26)
-    make ui-start                # the interface with live reload on :4200, against run-nas
-    make helm-lint helm-docs     # the chart, after changing it or its values
-    make build-ferry             # the binary, into bin/
+    task test lint secret-scan   # what CI runs for Go
+    task dev-samba               # the test Samba on 127.0.0.1:4445 (podman; CONTAINER=docker)
+    task test-samba              # every test, the SMB ones against it
+    task run                     # ferry on :8095 against it (alex / alex-test-password)
+    task dev-nas run-nas         # the mock NAS with sample files, and ferry against it
+    task dev-nas-check           # that the mock NAS is what hack/mock-nas/README.md says
+    task generate-api lint-api   # after changing the spec
+    task ui-install ui-lint ui-i18n ui-test ui-build   # the interface (Node 26: nvm use 26)
+    task ui-start                # the interface with live reload on :4200, against run-nas
+    task helm-lint helm-docs     # the chart, after changing it or its values
+    task build-ferry             # the binary, into bin/
 
 The SMB tests skip without `FERRY_TEST_SMB_SERVER` (and
 `FERRY_TEST_SMB_SERVER_BAD_PASSWORD`). hack/samba holds their users,

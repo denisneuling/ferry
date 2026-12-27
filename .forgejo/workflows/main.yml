@@ -65,12 +65,13 @@ jobs:
     runs-on: docker
     steps:
       - uses: https://data.forgejo.org/actions/checkout@v6
-      - name: Scan for committed credentials
+      - name: Install task
         run: |
           M=""
-          for t in curl tar make; do command -v $t >/dev/null || M="$M $t"; done
+          for t in curl tar; do command -v $t >/dev/null || M="$M $t"; done
           [ -z "$M" ] || (apt-get update -qq && apt-get install -y -qq $M)
-          make secret-scan
+          .forgejo/install-task.sh
+      - run: task secret-scan
 
   lint:
     if: "${{ !startsWith(github.event.head_commit.message, 'chore: release v') }}"
@@ -83,7 +84,7 @@ jobs:
           cache: false
       - name: Install golangci-lint at the pinned version
         run: |
-          VERSION=$(grep '^GOLANGCI_LINT_VERSION' Makefile | cut -d= -f2 | tr -d ' ')
+          VERSION=$(sed -n 's/^  GOLANGCI_LINT_VERSION: //p' Taskfile.yml)
           curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh \
             | sh -s -- -b "$(go env GOPATH)/bin" "$VERSION"
       - run: $(go env GOPATH)/bin/golangci-lint run ./...

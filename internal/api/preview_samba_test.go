@@ -53,7 +53,7 @@ func onePagePDF(lines int) []byte {
 func TestPDFThumbnail(t *testing.T) {
 	addr := os.Getenv("FERRY_TEST_SMB_SERVER")
 	if addr == "" {
-		t.Skip("FERRY_TEST_SMB_SERVER is not set (make dev-samba)")
+		t.Skip("FERRY_TEST_SMB_SERVER is not set (task dev-samba)")
 	}
 	cfg := testConfig()
 	cfg.SMBServer = addr
@@ -115,7 +115,7 @@ func TestPDFThumbnail(t *testing.T) {
 func TestPreviewTimeout(t *testing.T) {
 	addr := os.Getenv("FERRY_TEST_SMB_SERVER")
 	if addr == "" {
-		t.Skip("FERRY_TEST_SMB_SERVER is not set (make dev-samba)")
+		t.Skip("FERRY_TEST_SMB_SERVER is not set (task dev-samba)")
 	}
 	cfg := testConfig()
 	cfg.SMBServer = addr
@@ -172,7 +172,7 @@ func TestPreviewsOffBelowBudget(t *testing.T) {
 func TestHEICThumbnail(t *testing.T) {
 	addr := os.Getenv("FERRY_TEST_SMB_SERVER")
 	if addr == "" {
-		t.Skip("FERRY_TEST_SMB_SERVER is not set (make dev-samba)")
+		t.Skip("FERRY_TEST_SMB_SERVER is not set (task dev-samba)")
 	}
 	out, err := exec.Command("go", "mod", "download", "-json", "github.com/gen2brain/heic@v0.4.9").Output()
 	if err != nil {
@@ -251,7 +251,7 @@ func TestHEICThumbnail(t *testing.T) {
 func TestVideoThumbnail(t *testing.T) {
 	addr := os.Getenv("FERRY_TEST_SMB_SERVER")
 	if addr == "" {
-		t.Skip("FERRY_TEST_SMB_SERVER is not set (make dev-samba)")
+		t.Skip("FERRY_TEST_SMB_SERVER is not set (task dev-samba)")
 	}
 	cfg := testConfig()
 	cfg.SMBServer = addr

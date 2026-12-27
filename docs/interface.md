@@ -359,12 +359,12 @@ deleted, as a folder with more in it is.
 
 ## Development
 
-    make dev-nas run-nas   # the mock NAS, and ferry against it on :8095
-    make ui-start          # the interface with live reload on :4200, against it
-    make ui-lint ui-i18n ui-test ui-build
+    task dev-nas run-nas   # the mock NAS, and ferry against it on :8095
+    task ui-start          # the interface with live reload on :4200, against it
+    task ui-lint ui-i18n ui-test ui-build
 
 Every text is marked for translation (`i18n`, `` $localize ``) with an id;
-`make ui-i18n` extracts them to `ui/src/locale/messages.json`, and their
+`task ui-i18n` extracts them to `ui/src/locale/messages.json`, and their
 German — in the du-form — goes into `messages.de.json`. A text without its
 German fails the build. File names and share comments come from the server
 and are never translated.

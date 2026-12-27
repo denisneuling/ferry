@@ -4,7 +4,7 @@
 # the run, and the input that found it is printed, so it can be committed
 # under the package's testdata/fuzz as a seed that keeps the bug fixed.
 #
-#   sh hack/fuzz.sh            # or: make fuzz FUZZTIME=2m
+#   sh hack/fuzz.sh            # or: task fuzz FUZZTIME=2m
 set -eu
 time="${FUZZTIME:-30s}"
 status=0

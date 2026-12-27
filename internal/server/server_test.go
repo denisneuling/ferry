@@ -79,7 +79,7 @@ func TestHeadersAndRoot(t *testing.T) {
 func TestPathsNeverLogged(t *testing.T) {
 	addr := os.Getenv("FERRY_TEST_SMB_SERVER")
 	if addr == "" {
-		t.Skip("FERRY_TEST_SMB_SERVER is not set (make dev-samba)")
+		t.Skip("FERRY_TEST_SMB_SERVER is not set (task dev-samba)")
 	}
 	var buf bytes.Buffer
 	srv, ops := newTestServers(t, addr, slog.New(slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})))

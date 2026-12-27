@@ -3,8 +3,8 @@
 What CONCEPT.md §9 asked the spike to prove, and what §11's hazards turned
 out to be, measured with go-smb2 (cloudsoda fork,
 `v0.0.0-20261105190815-95be04a983b8`) against Samba 4.21 in a container
-(`make dev-samba`, `hack/samba`). The code is `internal/smb`; its tests
-(`make test-samba`) hold every finding below. `hack/spike` runs the same steps
+(`task dev-samba`, `hack/samba`). The code is `internal/smb`; its tests
+(`task test-samba`) hold every finding below. `hack/spike` runs the same steps
 against any server, for the check against a real NAS over 1 GbE.
 
 ## Results

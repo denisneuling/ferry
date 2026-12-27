@@ -26,7 +26,7 @@ import (
 	"github.com/denisneuling/ferry/internal/tracing"
 )
 
-// Set at build time through -ldflags (Makefile, Dockerfile, release.yml).
+// Set at build time through -ldflags (Taskfile.yml, Dockerfile, release.yml).
 var (
 	version = "dev"
 	commit  = "unknown"

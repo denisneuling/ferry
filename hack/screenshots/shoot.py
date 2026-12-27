@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The screenshots in docs/images, made from the mock NAS.
 
-    make dev-nas            # the mock NAS on 127.0.0.1:4455
-    make screenshots        # builds the interface, then runs this
+    task dev-nas            # the mock NAS on 127.0.0.1:4455
+    task screenshots        # builds the interface, then runs this
 
 It starts ferry itself against the mock NAS, on a port of its own, and
 drives Chromium through Playwright (pip install playwright pillow; playwright
@@ -76,7 +76,7 @@ def start_ferry():
         except Exception:
             time.sleep(0.5)
     proc.terminate()
-    sys.exit("ferry did not become ready: is the mock NAS running (make dev-nas)?")
+    sys.exit("ferry did not become ready: is the mock NAS running (task dev-nas)?")
 
 
 def save(png: bytes, name: str):

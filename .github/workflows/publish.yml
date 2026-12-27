@@ -160,12 +160,16 @@ jobs:
           echo "COMMIT=${commit::7}" >> "$GITHUB_ENV"
           echo "BUILT_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
+      # task at the version Taskfile.yml pins; on PATH from the next step on.
+      - name: Install task
+        run: .forgejo/install-task.sh
+
       # ferry embeds its interface, so the interface is built first.
       - name: Binaries
         env:
           CGO_ENABLED: "0"
         run: |
-          make ui-install ui-build
+          task ui-install ui-build
           mkdir -p dist
           for arch in amd64 arm64; do
             GOOS=linux GOARCH=$arch go build -trimpath \

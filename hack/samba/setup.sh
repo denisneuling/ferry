@@ -1,7 +1,7 @@
 #!/bin/sh
 # Prepares and starts the test Samba: users, groups, sample files and two
 # smbd instances. The same script runs in the local container (Dockerfile,
-# `make dev-samba`) and in CI, where the test job installs Samba from the
+# `task dev-samba`) and in CI, where the test job installs Samba from the
 # distribution and calls it directly, so the two cannot drift apart.
 #
 #   setup.sh foreground   smbd on 445 in the foreground, the second in the background (the container)

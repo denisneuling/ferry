@@ -31,7 +31,7 @@ func sambaHarness(t testing.TB) *harness {
 	t.Helper()
 	addr := os.Getenv("FERRY_TEST_SMB_SERVER")
 	if addr == "" {
-		t.Skip("FERRY_TEST_SMB_SERVER is not set (make dev-samba)")
+		t.Skip("FERRY_TEST_SMB_SERVER is not set (task dev-samba)")
 	}
 	cfg := testConfig()
 	cfg.SMBServer = addr

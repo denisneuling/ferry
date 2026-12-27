@@ -2,7 +2,7 @@
 # The previews' load test (docs/operations.md, *Previews of PDFs*): ferry
 # under the chart's limits — a 512 MiB cgroup without swap, GOMEMLIMIT
 # 450MiB, 2 CPUs, the default thumbnail budget — against the test Samba
-# (make dev-samba), with at once a scanned PDF at 640, a wall of 50 JPEG
+# (task dev-samba), with at once a scanned PDF at 640, a wall of 50 JPEG
 # thumbnails, a 256 MB download and, with --heic, two 12.6-megapixel HEIC
 # photos (one with a thumbnail item, one without) at 640 and 320. Needs
 # systemd-run --user with the memory controller, Python 3 with Pillow (to

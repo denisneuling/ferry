@@ -121,7 +121,7 @@ On a phone: <a href="docs/images/phone-folder-en.webp">a folder</a> and
 <a href="docs/images/phone-lightbox-en.webp">a photo</a>; in German:
 <a href="docs/images/folder-de.webp">a folder</a> and
 <a href="docs/images/lightbox-de.webp">the details</a>. All of it is the mock
-NAS's fictional data; `make dev-nas screenshots` makes the pictures again
+NAS's fictional data; `task dev-nas screenshots` makes the pictures again
 (hack/screenshots).
 
 ## Installation
@@ -140,13 +140,16 @@ version.
 
 ## Quick start
 
+The commands are [task](https://taskfile.dev)'s (`task` alone lists them;
+`Taskfile.yml` pins its version), with Go, Node and podman or docker.
+
 ```sh
-make dev-nas            # a mock household NAS with sample files on :4455 (podman; CONTAINER=docker)
-make ui-build run-nas   # ferry with its interface on http://localhost:8095: alex / alex-nas-demo
+task dev-nas            # a mock household NAS with sample files on :4455 (podman; CONTAINER=docker)
+task ui-build run-nas   # ferry with its interface on http://localhost:8095: alex / alex-nas-demo
 ```
 
 ```sh
-make test-samba lint ui-test ui-lint   # the tests (against `make dev-samba`) and the linters
+task test-samba lint ui-test ui-lint   # the tests (against `task dev-samba`) and the linters
 ```
 
 The API is [api/openapi/ferry-v1.yaml](api/openapi/ferry-v1.yaml), the

@@ -25,7 +25,9 @@ if you ever see one in its output, that is a security problem: see
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:` and
   `fix:` make a release, `chore:`, `ci:`, `docs:` and `build:` do not.
   Versions and the changelog are derived from them.
-- Run the checks before pushing: the README's *Quick start* has the commands.
+- Run the checks before pushing (`task ci`, and the interface's
+  `task ui-lint ui-i18n ui-test ui-build`): the README's *Quick start* has
+  the commands. They need [task](https://taskfile.dev).
 - Explain the why in the commit body when the diff does not.
 - Keep to the ground rules in [CLAUDE.md](CLAUDE.md) — above all: Samba
   decides every access, nothing is persisted but the optional cache of

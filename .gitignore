@@ -12,7 +12,7 @@ vendor/
 .vscode/
 *.swp
 
-# Build outputs, and gitleaks from `make secret-scan`
+# Build outputs, and gitleaks from `task secret-scan`
 bin/
 
 # Interface — node_modules and build outputs
@@ -24,7 +24,7 @@ ui/.angular/
 # every build, test and lint.
 ui/src/app/api/
 
-# Interface build output, embedded via go:embed (populated by make ui-build).
+# Interface build output, embedded via go:embed (populated by task ui-build).
 internal/ui/dist/*
 !internal/ui/dist/.gitkeep
 

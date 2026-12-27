@@ -1,0 +1,389 @@
+# ferry's build, test and release tasks, for go-task (https://taskfile.dev).
+# CI runs these tasks; `task` alone lists them.
+version: "3"
+
+vars:
+  # Tool versions, the single source for a local run and CI: the workflows
+  # read them from here, so the two cannot drift apart. Full release tags,
+  # not minors: the installers fetch GitHub releases, and there is no release
+  # called v2.14.
+  TASK_VERSION: v3.55.0
+  GOLANGCI_LINT_VERSION: v2.14.0
+  GITLEAKS_VERSION: v8.30.1
+  HELM_DOCS_VERSION: v1.14.2
+  # Lints the OpenAPI spec; run through npx, so it needs Node but no install.
+  REDOCLY_CLI_VERSION: 2.54.2
+
+  BINARIES: ferry
+  CHARTS: charts/ferry
+
+  # The test Samba (hack/samba): fictional users and shares, including the
+  # `map to guest = Bad User` setting ferry has to refuse. podman by default,
+  # as in the sibling projects; CONTAINER=docker works too.
+  CONTAINER: '{{.CONTAINER | default "podman"}}'
+  DEV_SAMBA_ALPINE: '{{.DEV_SAMBA_ALPINE | default "docker.io/library/alpine:3.22"}}'
+  DEV_SAMBA_PORT: '{{.DEV_SAMBA_PORT | default "4445"}}'
+  DEV_SAMBA_BAD_PASSWORD_PORT: '{{.DEV_SAMBA_BAD_PASSWORD_PORT | default "4446"}}'
+  TEST_SMB_SERVER: '{{.FERRY_TEST_SMB_SERVER | default (print "127.0.0.1:" .DEV_SAMBA_PORT)}}'
+  TEST_SMB_SERVER_BAD_PASSWORD: '{{.FERRY_TEST_SMB_SERVER_BAD_PASSWORD | default (print "127.0.0.1:" .DEV_SAMBA_BAD_PASSWORD_PORT)}}'
+
+  # The mock NAS (hack/mock-nas): a household's shares with sample files, for
+  # development and demonstrations. Switch access-based share enumeration
+  # with DEV_NAS_ABSE=yes.
+  DEV_NAS_PORT: '{{.DEV_NAS_PORT | default "4455"}}'
+  DEV_NAS_ABSE: '{{.DEV_NAS_ABSE | default "no"}}'
+  DEV_NAS_GO_IMAGE: '{{.DEV_NAS_GO_IMAGE | default "docker.io/library/golang:1.27"}}'
+  DEV_NAS_UBUNTU_IMAGE: '{{.DEV_NAS_UBUNTU_IMAGE | default "docker.io/library/ubuntu:22.04"}}'
+
+  # Where `task run` and `task run-nas` listen: not 8080, which other
+  # development servers tend to hold.
+  RUN_LISTEN: '{{.RUN_LISTEN | default ":8095"}}'
+  RUN_OPS_LISTEN: '{{.RUN_OPS_LISTEN | default ":8096"}}'
+
+  VERSION:
+    sh: git describe --tags --always --dirty 2>/dev/null || echo dev
+  COMMIT:
+    sh: git rev-parse --short HEAD 2>/dev/null || echo unknown
+  BUILT_AT:
+    sh: date -u +%Y-%m-%dT%H:%M:%SZ
+  LDFLAGS: -s -w -X main.version={{.VERSION}} -X main.commit={{.COMMIT}} -X main.builtAt={{.BUILT_AT}}
+
+tasks:
+  default:
+    desc: list the tasks worth knowing about
+    silent: true
+    cmds:
+      - task --list
+
+  build:
+    desc: compile every package
+    cmds:
+      - go build ./...
+
+  # The SMB tests skip without FERRY_TEST_SMB_SERVER; test-samba runs them
+  # against the Samba from `task dev-samba`.
+  test:
+    desc: run the tests (the SMB ones skip without a test Samba)
+    cmds:
+      - go test -v -count=1 ./...
+
+  test-samba:
+    desc: every test, the SMB ones against the Samba of dev-samba
+    env:
+      FERRY_TEST_SMB_SERVER: "{{.TEST_SMB_SERVER}}"
+      FERRY_TEST_SMB_SERVER_BAD_PASSWORD: "{{.TEST_SMB_SERVER_BAD_PASSWORD}}"
+    cmds:
+      - go test -race -count=1 ./...
+
+  # third_party/go-smb2 is upstream with its PATCHES.md applied, and the
+  # patches' tests pass (CI's lint job).
+  check-fork:
+    desc: the go-smb2 copy is upstream plus its patches
+    cmds:
+      - sh hack/check-fork.sh
+      - cd third_party/go-smb2 && go test -count=1 -run 'TestParseSnapshotArray|TestTimewarp|TestCreateContextsLength' .
+
+  # Every fuzz target beyond its seeds, FUZZTIME each; CI runs it too.
+  fuzz:
+    desc: every fuzz target beyond its seeds, FUZZTIME (30s) each
+    env:
+      FUZZTIME: '{{.FUZZTIME | default "30s"}}'
+    cmds:
+      - sh hack/fuzz.sh
+
+  lint:
+    desc: lint the OpenAPI spec and the Go code
+    cmds:
+      - task: lint-api
+      - golangci-lint run ./...
+
+  clean:
+    desc: remove build output
+    cmds:
+      - rm -rf bin/
+
+  # What CI checks on a pull request for the Go side, in the order it checks
+  # it: one after the other, not as dependencies, which task would run in
+  # parallel. The interface has its own job (ui-lint ui-i18n ui-test
+  # ui-build).
+  ci:
+    desc: what CI runs for the Go side (secret-scan lint test helm-lint)
+    cmds:
+      - task: secret-scan
+      - task: lint
+      - task: test
+      - task: helm-lint
+
+  # ferry on http://localhost:8095 against the Samba from `task dev-samba`
+  # (log in as alex / alex-test-password), health on :8096. The interface is
+  # there after `task ui-build`; for work on it, `task ui-start`.
+  run:
+    desc: ferry on :8095 against the test Samba (alex / alex-test-password)
+    cmds:
+      - |
+        FERRY_SMB_SERVER=${FERRY_SMB_SERVER:-{{.SMB_SERVER | default .TEST_SMB_SERVER}}} \
+        FERRY_SERVER_NAME=${FERRY_SERVER_NAME:-nas.example.lan} \
+        FERRY_LISTEN=${FERRY_LISTEN:-{{.RUN_LISTEN}}} \
+        FERRY_OPS_LISTEN=${FERRY_OPS_LISTEN:-{{.RUN_OPS_LISTEN}}} \
+        FERRY_LOG_FORMAT=${FERRY_LOG_FORMAT:-text} \
+        FERRY_LOG_LEVEL=${FERRY_LOG_LEVEL:-debug} \
+        go run ./cmd/ferry serve
+
+  # The same against the mock NAS from `task dev-nas`: log in as alex or sam
+  # (hack/mock-nas/README.md has the passwords).
+  run-nas:
+    desc: ferry on :8095 against the mock NAS
+    cmds:
+      - task: run
+        vars:
+          SMB_SERVER: 127.0.0.1:{{.DEV_NAS_PORT}}
+
+  # The mock NAS on 127.0.0.1:4455. The first build generates the sample
+  # files (~220 MB) and takes a minute; `task dev-nas-stop` stops and removes
+  # it, and its state with it.
+  dev-nas:
+    desc: the mock NAS with sample files on 127.0.0.1:{{.DEV_NAS_PORT}}
+    cmds:
+      - >-
+        {{.CONTAINER}} build -q -f hack/mock-nas/Dockerfile
+        --build-arg GO_IMAGE={{.DEV_NAS_GO_IMAGE}} --build-arg UBUNTU_IMAGE={{.DEV_NAS_UBUNTU_IMAGE}}
+        -t ferry-mock-nas .
+      - >-
+        {{.CONTAINER}} run -d --rm --name ferry-mock-nas -p 127.0.0.1:{{.DEV_NAS_PORT}}:445
+        -e MOCK_NAS_ACCESS_BASED_SHARE_ENUM={{.DEV_NAS_ABSE}} ferry-mock-nas
+      - cmd: |
+          i=0; until {{.CONTAINER}} logs ferry-mock-nas 2>&1 | grep -q 'smbd version'; do
+            i=$((i + 1)); [ $i -lt 60 ] || { echo "the mock NAS did not start"; exit 1; }; sleep 1
+          done
+        silent: true
+      - cmd: 'echo "mock NAS on 127.0.0.1:{{.DEV_NAS_PORT}}: task run-nas, then log in as alex / alex-nas-demo"'
+        silent: true
+
+  dev-nas-stop:
+    desc: stop and remove the mock NAS
+    cmds:
+      - "{{.CONTAINER}} stop ferry-mock-nas"
+
+  # That the running mock NAS is what its README promises.
+  dev-nas-check:
+    desc: the running mock NAS is what hack/mock-nas/README.md says
+    env:
+      FERRY_TEST_MOCK_NAS: 127.0.0.1:{{.DEV_NAS_PORT}}
+    cmds:
+      - go test -count=1 ./hack/mock-nas/check/
+
+  # Samba on 127.0.0.1:4445, and its `map to guest = Bad Password` instance
+  # on 4446 (hack/samba/setup.sh). Their state goes with the container, which
+  # `task dev-samba-stop` stops and removes.
+  dev-samba:
+    desc: the test Samba on 127.0.0.1:{{.DEV_SAMBA_PORT}} and {{.DEV_SAMBA_BAD_PASSWORD_PORT}}
+    cmds:
+      - "{{.CONTAINER}} build -q --build-arg ALPINE_IMAGE={{.DEV_SAMBA_ALPINE}} -t ferry-dev-samba hack/samba"
+      - >-
+        {{.CONTAINER}} run -d --rm --name ferry-dev-samba -p 127.0.0.1:{{.DEV_SAMBA_PORT}}:445
+        -p 127.0.0.1:{{.DEV_SAMBA_BAD_PASSWORD_PORT}}:446 ferry-dev-samba
+      - cmd: |
+          i=0; until {{.CONTAINER}} logs ferry-dev-samba 2>&1 | grep -q 'smbd version'; do
+            i=$((i + 1)); [ $i -lt 60 ] || { echo "Samba did not start"; exit 1; }; sleep 1
+          done
+        silent: true
+      - cmd: echo "FERRY_TEST_SMB_SERVER={{.TEST_SMB_SERVER}}"
+        silent: true
+      - cmd: echo "FERRY_TEST_SMB_SERVER_BAD_PASSWORD={{.TEST_SMB_SERVER_BAD_PASSWORD}}"
+        silent: true
+
+  dev-samba-stop:
+    desc: stop and remove the test Samba
+    cmds:
+      - "{{.CONTAINER}} stop ferry-dev-samba"
+
+  # ── Binaries ─────────────────────────────────────────────────────────────
+
+  build-*:
+    desc: "the binary for this platform, into bin/ (build-ferry)"
+    vars:
+      BIN: "{{index .MATCH 0}}"
+    env:
+      CGO_ENABLED: "0"
+    cmds:
+      - go build -trimpath -ldflags="{{.LDFLAGS}}" -o bin/{{.BIN}} ./cmd/{{.BIN}}
+
+  build-all:
+    desc: the binaries for linux amd64 and arm64, into bin/
+    env:
+      CGO_ENABLED: "0"
+    cmds:
+      - mkdir -p bin
+      - |
+        for bin in {{.BINARIES}}; do
+          for arch in amd64 arm64; do
+            echo "Building $bin linux/$arch..."
+            GOOS=linux GOARCH=$arch go build -trimpath -ldflags="{{.LDFLAGS}}" -o bin/$bin-linux-$arch ./cmd/$bin || exit 1
+          done
+        done
+
+  # ── The interface (Angular, ui/) ─────────────────────────────────────────
+  # Needs Node.js >= 22.22.3 (ui/.nvmrc: 26). No private registry and no
+  # token: every package is public.
+
+  ui-install:
+    desc: install the interface's packages
+    dir: ui
+    cmds:
+      - npm ci --no-audit --no-fund
+
+  # Builds the interface into internal/ui/dist/app — once per language —
+  # which is embedded into the binary. Build ferry afterwards.
+  ui-build:
+    desc: build the interface into the binary's embedded files
+    deps: [ui-install]
+    dir: ui
+    cmds:
+      - npm run build
+
+  ui-lint:
+    desc: lint the interface
+    dir: ui
+    cmds:
+      - npm run lint
+
+  ui-test:
+    desc: test the interface
+    dir: ui
+    cmds:
+      - npm test
+
+  # The texts to translate, as extracted, must be committed as they are; a
+  # German one missing fails ui-build.
+  ui-i18n:
+    desc: extract the texts to translate; fails when messages.json is stale
+    dir: ui
+    cmds:
+      - npm run extract-i18n
+      - >-
+        git diff --exit-code -- src/locale/messages.json
+        || { echo "ERROR: src/locale/messages.json is out of date: run task ui-i18n, add the German to messages.de.json"; exit 1; }
+
+  # The interface with live reload on http://localhost:4200, against the
+  # ferry of `task run` or `task run-nas`.
+  ui-start:
+    desc: the interface with live reload on :4200
+    dir: ui
+    cmds:
+      - npm start -- --port 4200
+
+  # The screenshots in docs/images, from the mock NAS (`task dev-nas` first):
+  # hack/screenshots/shoot.py starts ferry and drives Chromium, with the
+  # data, the clock and the viewport fixed. Needs Python with playwright and
+  # pillow.
+  screenshots:
+    desc: the screenshots in docs/images, from the mock NAS
+    deps: [ui-build]
+    cmds:
+      - python3 hack/screenshots/shoot.py
+
+  # ── Generated code ───────────────────────────────────────────────────────
+
+  # The API's types, server interface and client, from its OpenAPI spec. The
+  # spec is the source of truth; TestGeneratedCodeIsCurrent fails when the
+  # generated code does not match it. oapi-codegen is a tool in go.mod.
+  generate-api:
+    desc: regenerate api/v1 from the OpenAPI spec
+    cmds:
+      - go generate ./api/v1/
+
+  lint-api:
+    desc: lint the OpenAPI spec (Redocly, through npx)
+    cmds:
+      - npx -y @redocly/cli@{{.REDOCLY_CLI_VERSION}} lint api/openapi/ferry-v1.yaml
+
+  # Tools a local run needs on PATH. oapi-codegen is not among them: the
+  # task above runs it at the version go.mod pins.
+  install-tools:
+    desc: install task, golangci-lint and helm-docs at the pinned versions
+    cmds:
+      - go install github.com/go-task/task/v3/cmd/task@{{.TASK_VERSION}}
+      - go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{.GOLANGCI_LINT_VERSION}}
+      - go install github.com/norwoodj/helm-docs/cmd/helm-docs@{{.HELM_DOCS_VERSION}}
+
+  # ── Helm chart ───────────────────────────────────────────────────────────
+
+  # The chart with each of its ci/*-values.yaml, or its defaults if it has
+  # none. It must also refuse to render without an SMB server: a ferry with
+  # nothing to log in to is a mistake that should fail at install time, not
+  # at the first login.
+  helm-lint:
+    desc: lint and render the chart, and check it refuses to render without an SMB server
+    cmds:
+      - |
+        for chart in {{.CHARTS}}; do
+          files=$(ls $chart/ci/*-values.yaml 2>/dev/null || true)
+          for f in ${files:-none}; do
+            values=""; [ "$f" != none ] && values="-f $f"
+            helm lint $chart $values && helm template $chart $values > /dev/null || exit 1
+          done
+        done
+      - |
+        if helm template charts/ferry > /dev/null 2>&1; then
+          echo "ERROR: charts/ferry rendered without smb.server"; exit 1
+        fi
+
+  helm-docs:
+    desc: regenerate the chart README from values.yaml
+    cmds:
+      - for chart in {{.CHARTS}}; do helm-docs --chart-search-root $chart --output-file README.md --log-level warning; done
+
+  helm-package:
+    desc: package the chart into bin/
+    cmds:
+      - mkdir -p bin
+      - for chart in {{.CHARTS}}; do helm package $chart --destination bin/ || exit 1; done
+
+  # ── Releases ─────────────────────────────────────────────────────────────
+
+  # Releases are automated: semantic-release decides the version on every
+  # push to main (see .forgejo/README.md); there is no release task.
+  changelog:
+    desc: regenerate CHANGELOG.md with git-cliff
+    cmds:
+      - git-cliff --config cliff.toml -o CHANGELOG.md
+
+  # ── Secret scanning ──────────────────────────────────────────────────────
+
+  # gitleaks, downloaded rather than compiled: it is a static binary and the
+  # release tarball is seconds where `go install` is a minute of
+  # dependencies.
+  gitleaks:
+    internal: true
+    status:
+      - test -x bin/gitleaks
+    cmds:
+      - mkdir -p bin
+      - curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/{{.GITLEAKS_VERSION}}/gitleaks_{{trimPrefix "v" .GITLEAKS_VERSION}}_linux_x64.tar.gz" | tar xz -C bin gitleaks
+      - chmod +x bin/gitleaks
+
+  # What CI runs. The working tree, so the result depends only on the commit
+  # under test and not on how much history the checkout happened to fetch —
+  # and only the files git knows (tracked, or new and not ignored), copied
+  # into bin/secret-scan-tree, so that a local run sees what CI's fresh
+  # checkout sees and not the caches and builds .gitignore keeps out
+  # (ui/.angular, node_modules, internal/ui/dist).
+  secret-scan:
+    desc: scan the working tree for credentials (gitleaks)
+    deps: [gitleaks]
+    cmds:
+      - cmd: |
+          rm -rf bin/secret-scan-tree && mkdir -p bin/secret-scan-tree
+          git ls-files -z --cached --others --exclude-standard \
+            | tar --null --ignore-failed-read -T - -cf - 2>/dev/null | tar -xf - -C bin/secret-scan-tree
+        silent: true
+      - bin/gitleaks dir bin/secret-scan-tree --no-banner --redact
+
+  # The whole history, for an audit. Deliberately not in CI: a leak in an
+  # old commit would turn every run red until the history is rewritten,
+  # which is a decision to take once and not a gate on unrelated work.
+  secret-scan-history:
+    desc: scan the whole history for credentials
+    deps: [gitleaks]
+    cmds:
+      - bin/gitleaks git . --no-banner --redact

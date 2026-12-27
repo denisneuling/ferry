@@ -1,6 +1,6 @@
 package smb
 
-// Tests against a real Samba: hack/samba, started by `make dev-samba` and as a
+// Tests against a real Samba: hack/samba, started by `task dev-samba` and as a
 // job service in CI. They read its address from FERRY_TEST_SMB_SERVER and skip
 // without it. The users and passwords are hack/samba's test values.
 
@@ -28,7 +28,7 @@ func sambaServer(t testing.TB) string {
 	t.Helper()
 	addr := os.Getenv("FERRY_TEST_SMB_SERVER")
 	if addr == "" {
-		t.Skip("FERRY_TEST_SMB_SERVER is not set (make dev-samba)")
+		t.Skip("FERRY_TEST_SMB_SERVER is not set (task dev-samba)")
 	}
 	return addr
 }
@@ -85,7 +85,7 @@ func TestLoginOutcomes(t *testing.T) {
 func TestLoginBadPasswordMappedToGuest(t *testing.T) {
 	addr := os.Getenv("FERRY_TEST_SMB_SERVER_BAD_PASSWORD")
 	if addr == "" {
-		t.Skip("FERRY_TEST_SMB_SERVER_BAD_PASSWORD is not set (make dev-samba)")
+		t.Skip("FERRY_TEST_SMB_SERVER_BAD_PASSWORD is not set (task dev-samba)")
 	}
 	ctx := context.Background()
 	for _, c := range []struct {
